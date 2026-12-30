@@ -1,0 +1,1061 @@
+@import "tailwindcss";
+
+/* Warna: src/tema/warna.ts. Durasi: src/tema/gerak.ts. Font: src/tema/font.ts. */
+@theme inline {
+  --color-malam: var(--malam);
+  --color-marun: var(--marun);
+  --color-mawar: var(--mawar);
+  --color-fajar: var(--fajar);
+  --color-melati: var(--melati);
+  --color-merah-muda: var(--merah-muda);
+  --font-judul: var(--huruf-judul), Georgia, serif;
+  --font-isi: var(--huruf-isi), system-ui, sans-serif;
+}
+
+:root {
+  /*
+    Tepi teks dan ronce. Semua bagian memakai nilai yang sama.
+    --jarak-aman: ruang kosong minimal antara ronce dan teks.
+    --sumbu-ronce: jarak garis tengah untaian dari tepi kanan layar.
+    --lajur-ronce: lajur kosong untuk untaian, dihitung dari lebar aslinya.
+  */
+  --jarak-aman: 32px;
+  --skala-ronce: 0.72;
+  --setengah-ronce: calc(36px * var(--skala-ronce));
+  --sumbu-ronce: 20px;
+  --lajur-ronce: calc(var(--sumbu-ronce) + var(--setengah-ronce) + var(--jarak-aman));
+  --tepi: 24px;
+  --tepi-sampul: var(--tepi);
+  --lebar-sampul: 100%;
+  --lebar-isi: min(35rem, calc(100vw - var(--tepi) - var(--lajur-ronce)));
+  --jarak-bagian: clamp(5.5rem, 15svh, 9rem);
+  --huruf-besar: clamp(2.75rem, 13.4vw, 5.25rem);
+  color-scheme: dark;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --tepi: 72px;
+    --sumbu-ronce: 64px;
+    --skala-ronce: 1;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --tepi: clamp(88px, 9vw, 152px);
+    --tepi-sampul: clamp(40px, 5vw, 88px);
+    /* Bunga cerita (radius 49px) ikut lewat di samping sampul. */
+    --lajur-ronce: clamp(50px + var(--jarak-aman), 5vw, 96px);
+    --skala-ronce: 1.05;
+    --lebar-sampul: 44%;
+    --lebar-isi: min(35rem, calc(56vw - var(--tepi) - var(--lajur-ronce)));
+    --huruf-besar: clamp(4rem, 6.4vw, 5.75rem);
+  }
+}
+
+html {
+  background: var(--malam);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--huruf-isi), system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+:where(p) {
+  text-wrap: pretty;
+}
+
+/* ---------- Langit: malam menuju pagi ---------- */
+
+.panggung {
+  --teks: var(--melati);
+  --balik: var(--malam);
+  --aksen: var(--merah-muda);
+  color: var(--teks);
+  /* Kotak ronce sedikit melewati tepi kanan layar. */
+  overflow-x: clip;
+}
+
+.panggung[data-fase="mawar"] {
+  --aksen: var(--fajar);
+}
+
+.panggung[data-fase="subuh"] {
+  --aksen: var(--melati);
+}
+
+.panggung[data-fase="pagi"] {
+  --teks: var(--malam);
+  --balik: var(--melati);
+  --aksen: var(--malam);
+}
+
+.langit > div {
+  position: fixed;
+  inset: 0;
+  height: 100lvh;
+  will-change: opacity;
+}
+
+/* Cahaya bulan dari kiri atas, searah dengan bayangan semua bunga. */
+.langit-bulan {
+  background:
+    radial-gradient(
+      ellipse 95% 62% at 12% -4%,
+      rgb(233 183 176 / 0.42),
+      rgb(142 49 69 / 0.26) 42%,
+      transparent 100%
+    ),
+    var(--malam);
+}
+
+.langit-cahaya {
+  background: radial-gradient(
+    ellipse 130% 70% at 50% 108%,
+    var(--cahaya-pagi) 20%,
+    transparent 100%
+  );
+}
+
+:focus-visible {
+  outline: 3px solid var(--aksen);
+  outline-offset: 4px;
+}
+
+.kartu :focus-visible {
+  outline-color: var(--mawar);
+}
+
+/* ---------- Tombol dan isian ---------- */
+
+.tekan {
+  touch-action: manipulation;
+  transition: transform var(--gerak-tekan) ease-out;
+}
+
+.tekan:active {
+  transform: scale(0.965);
+}
+
+.isian:focus {
+  outline: none;
+  border-color: var(--teks);
+  box-shadow: 0 2px 0 var(--teks);
+}
+
+.isian[aria-invalid="true"] {
+  box-shadow: 0 2px 0 var(--aksen);
+}
+
+/* ---------- Ronce ---------- */
+
+.ruas,
+.ujung {
+  width: calc(80px * var(--skala-ronce));
+  height: calc(480px * var(--skala-ronce));
+  background-size: 100% 100%;
+}
+
+.ujung {
+  height: calc(150px * var(--skala-ronce));
+}
+
+/*
+  Untaian utama. Panjangnya --panjang. Yang bergerak hanya transform: jendela
+  (.ronce-klip) naik, isinya turun dengan jarak sama, jadi untaian terlihat
+  memanjang tanpa mengubah tata letak.
+*/
+.ronce-utama {
+  --panjang: 60svh;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--sumbu-ronce) - 40px * var(--skala-ronce));
+  z-index: 40;
+  width: calc(80px * var(--skala-ronce));
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ronce-klip,
+.ronce-isi {
+  height: 100%;
+  will-change: transform;
+}
+
+.ronce-klip {
+  overflow: hidden;
+  transform: translate3d(0, calc(var(--panjang) - 100%), 0);
+}
+
+.ronce-isi {
+  transform: translate3d(0, calc(100% - var(--panjang)), 0);
+}
+
+.ronce-ujung {
+  position: absolute;
+  top: calc(-22px * var(--skala-ronce));
+  left: 0;
+  transform: translate3d(0, var(--panjang), 0);
+  will-change: transform;
+  transition: opacity var(--gerak-sedang) ease;
+}
+
+.panggung[data-ronce-sampai="true"] .ronce-ujung {
+  opacity: 0;
+}
+
+@media (min-width: 1024px) {
+  .ronce-utama {
+    right: auto;
+    left: calc(var(--lebar-sampul) - 40px * var(--skala-ronce));
+  }
+}
+
+/* ---------- Bunga mekar ---------- */
+
+.mekar {
+  position: relative;
+  display: block;
+}
+
+.lapis {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
+
+.mekar[data-mekar="false"] .lapis:not(.kuncup) {
+  opacity: 0;
+}
+
+.mekar[data-mekar="true"] .kuncup {
+  opacity: 0;
+}
+
+@keyframes mekar {
+  0% {
+    opacity: 0;
+    transform: scale(0.16) rotate(var(--puntir));
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kuncup-lepas {
+  0%,
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.mekar-momen {
+  position: absolute;
+  top: -3.4rem;
+  right: calc(var(--sumbu-ronce) - var(--lajur-ronce) - 52px);
+  width: 104px;
+  height: 104px;
+}
+
+@media (min-width: 640px) {
+  .mekar-momen {
+    right: calc(
+      var(--sumbu-ronce) - var(--lajur-ronce) - 66px -
+        max(0px, 100vw - var(--tepi) - var(--lajur-ronce) - 35rem)
+    );
+    width: 132px;
+    height: 132px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .mekar-momen {
+    right: auto;
+    left: calc(var(--tepi) * -1 - 58px);
+    top: -1.75rem;
+    width: 116px;
+    height: 116px;
+  }
+}
+
+/* Bunga di garis untaian tidak boleh mendekati angka tahun. */
+.momen-waktu {
+  padding-right: 24px;
+}
+
+/* ---------- Sampul ---------- */
+
+.sampul {
+  position: relative;
+  z-index: 30;
+  min-height: 100svh;
+}
+
+.sampul-isi {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  padding: 0 var(--lajur-ronce) max(1.75rem, 5svh) var(--tepi-sampul);
+}
+
+/*
+  Ruang di atas nama, tempat tirai menggantung. Tingginya sisa layar setelah
+  nama dan teks, dan panjang helai dihitung dari tinggi ini.
+*/
+.ruang-tirai {
+  position: relative;
+  flex: 1 0 14svh;
+  width: 100vw;
+  margin-left: calc(var(--tepi-sampul) * -1);
+  pointer-events: none;
+}
+
+.nama-besar {
+  /* Sisa tinggi layar setelah tirai (14svh) dan teks sampul (22rem). */
+  --tinggi-nama: calc((86svh - 22rem) / (var(--baris-nama) * 0.84));
+  --ukuran-nama: min(
+    calc((100vw - var(--tepi) - var(--lajur-ronce)) / var(--lebar-nama)),
+    max(2.5rem, var(--tinggi-nama)),
+    21svh,
+    13rem
+  );
+  position: relative;
+  /* Tanda "&" menjulang sedikit di atas baris nama pertama. */
+  margin-top: 0.18em;
+  font-size: var(--ukuran-nama);
+}
+
+.nama-kata,
+.nama-isi,
+.nama-akhir {
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-weight: 400;
+  line-height: 0.84;
+  letter-spacing: -0.035em;
+  white-space: pre;
+}
+
+.nama-kata {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: max-content;
+  transform-origin: 0 0;
+}
+
+.nama-kedua {
+  margin-left: 0.22em;
+}
+
+/* Tanda "dan" sebagai bentuk besar di belakang dua nama. */
+.nama-dan {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-size: 2.35em;
+  line-height: 0.8;
+  color: var(--mawar);
+  transform: translate(0, -54%);
+}
+
+/* Warna "&" ikut langit: dua salinan yang hanya berganti opacity. */
+.nama-dan::before,
+.nama-dan::after {
+  content: "&" / "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.nama-dan::before {
+  color: var(--marun);
+}
+
+.nama-dan::after {
+  color: var(--merah-muda);
+}
+
+.panggung:is([data-fase="mawar"], [data-fase="subuh"]) .nama-dan::before,
+.panggung[data-fase="pagi"] .nama-dan::after {
+  opacity: 1;
+}
+
+.nama-isi {
+  width: max-content;
+  font-size: min(calc(var(--lebar-isi) / var(--lebar-nama) * 0.94), 7.25rem);
+}
+
+.nama-akhir {
+  font-size: min(calc(var(--lebar-isi) / var(--lebar-nama)), 6.5rem);
+}
+
+.sampul-teks {
+  margin-top: clamp(1.75rem, 5svh, 3rem);
+}
+
+.sampul-tamu {
+  margin-top: clamp(0.9rem, 2.6svh, 1.5rem);
+}
+
+/* ---------- Tirai tiga lapis ---------- */
+
+.tirai {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.tirai-belakang {
+  z-index: 1;
+}
+
+.tirai-tengah {
+  z-index: 2;
+}
+
+.tirai-depan {
+  z-index: 45;
+}
+
+/*
+  --kaki: letak ujung kuncup paling bawah. Gugus ujung menambah 114px di bawah
+  untaian; kalau ruangnya lebih pendek dari itu, seluruh helai naik.
+*/
+.helai {
+  --skala-ronce: var(--s);
+  --gugus: calc(114px * var(--s));
+  --kaki: calc(var(--p) * 1svh + var(--gugus));
+  position: absolute;
+  top: calc(min(0px, var(--kaki) - var(--gugus)) - 2.5svh);
+  left: var(--x);
+  height: calc(max(0px, var(--kaki) - var(--gugus)) + 2.5svh);
+  margin-left: calc(-40px * var(--s));
+  transform-origin: 50% 0;
+}
+
+.ruang-tirai .tirai {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  overflow: visible;
+}
+
+/* 6px tambahan: kuncup sedikit turun saat helainya berayun. */
+.ruang-tirai .helai {
+  --kaki: calc((100% - var(--jarak-aman) - 6px) * var(--p) / 100);
+}
+
+.tirai-belakang .helai {
+  opacity: 0.3;
+}
+
+.helai-ayun {
+  height: 100%;
+  transform-origin: 50% 0;
+}
+
+.helai-ronce {
+  width: calc(80px * var(--s));
+  height: 100%;
+  background-repeat: repeat-y;
+  background-size: 100% calc(480px * var(--s));
+  background-position: 0 calc(-1px * var(--geser));
+}
+
+.helai .ujung {
+  position: absolute;
+  bottom: calc(-128px * var(--s));
+  left: 0;
+}
+
+.helai[data-layar="lebar"] {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .helai[data-layar="lebar"] {
+    display: block;
+  }
+
+  .helai[data-layar="sempit"] {
+    display: none;
+  }
+
+  .tirai {
+    position: fixed;
+  }
+
+  .sampul {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--lebar-sampul);
+  }
+
+  .nama-besar {
+    /* Saat tertutup nama membesar 1,75 kali dan untaian menunggu di 59vw. */
+    --lebar-tutup: calc(
+      (59vw - var(--tepi-sampul) - var(--setengah-ronce) - var(--jarak-aman)) / 1.75
+    );
+    --ukuran-nama: min(
+      calc(var(--lebar-tutup) / var(--lebar-nama)),
+      max(2rem, calc(var(--tinggi-nama) / 1.75)),
+      17svh
+    );
+    max-width: var(--lebar-tutup);
+    transform-origin: 0 100%;
+  }
+
+  .isi {
+    margin-left: var(--lebar-sampul);
+  }
+}
+
+/* ---------- Mempelai ---------- */
+
+/*
+  Menggantung dari tepi layar sampai untaian utama. Kotaknya berada di alur
+  halaman dengan perbandingan gambar aslinya (--rasio, dari melati.ts), jadi
+  tinggi yang disediakan selalu sama dengan tinggi ronce di lebar layar apa pun.
+*/
+.lengkung {
+  width: calc(100vw - var(--sumbu-ronce));
+  margin-block: calc(var(--jarak-aman) + 10px);
+  margin-left: calc(var(--tepi) * -1);
+  aspect-ratio: var(--rasio);
+  background-size: 100% auto;
+  background-repeat: no-repeat;
+}
+
+@media (min-width: 1024px) {
+  .lengkung {
+    width: 56vw;
+  }
+}
+
+/* ---------- Kartu undangan cetak ---------- */
+
+.kartu {
+  position: relative;
+  max-width: 27rem;
+  /* Tepi kanan kartu terselip di belakang ronce. */
+  margin-right: calc(var(--jarak-aman) * -1 - 10px);
+  color: var(--marun);
+}
+
+/* Lembar kedua yang terselip di bawahnya. */
+.kartu::before {
+  content: "";
+  position: absolute;
+  inset: 6px -2px -7px 3px;
+  background: var(--merah-muda);
+  transform: rotate(1.3deg);
+  box-shadow: 10px 18px 34px -10px rgb(31 4 13 / 0.6);
+}
+
+.kertas {
+  position: relative;
+  padding: 2.75rem calc(var(--jarak-aman) + 12px) 1.75rem 1.5rem;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgb(255 255 255 / 0.9), transparent 60%),
+    linear-gradient(150deg, var(--melati) 55%, var(--melati-teduh) 130%);
+  /* Tebal kertas: sisi kiri atas menangkap cahaya, kanan bawah teduh. */
+  box-shadow:
+    inset 1px 1px 0 #fff,
+    inset -1px -1px 0 var(--melati-teduh),
+    1px 1px 0 var(--melati-bayang),
+    2px 2px 0 var(--melati-teduh),
+    3px 3px 0 var(--melati-bayang),
+    8px 12px 22px -8px rgb(31 4 13 / 0.45);
+}
+
+@media (min-width: 640px) {
+  .kertas {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* Serat kertas, satu ubin kecil yang diam. */
+.kertas::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .9 -.25'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23s)'/%3E%3C/svg%3E");
+}
+
+.kertas > * {
+  position: relative;
+}
+
+.tanggal-besar {
+  display: block;
+  margin-block: 0.06em 0.1em;
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-size: clamp(11rem, 58vw, 16rem);
+  line-height: 0.76;
+  letter-spacing: -0.05em;
+}
+
+/* ---------- Galeri ---------- */
+
+.galeri-foto {
+  width: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 639.98px) {
+  .galeri {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    /* Berhenti sebelum lajur ronce, supaya keterangan foto tidak lewat di bawahnya. */
+    margin-left: calc(var(--tepi) * -1);
+    padding-left: var(--tepi);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--tepi);
+    scrollbar-width: none;
+  }
+
+  .galeri > li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .galeri-penuh-1 {
+    width: 74vw;
+  }
+  .galeri-penuh-1 .galeri-foto {
+    aspect-ratio: 4 / 5;
+  }
+  .galeri-penuh-2 {
+    width: 82vw;
+    padding-top: 5.5rem;
+  }
+  .galeri-penuh-2 .galeri-foto {
+    aspect-ratio: 3 / 2;
+  }
+  .galeri-tegak-1 {
+    width: 46vw;
+    padding-top: 7rem;
+  }
+  .galeri-tegak-2,
+  .galeri-tegak-4 {
+    width: 64vw;
+  }
+  .galeri-tegak-3 {
+    width: 52vw;
+    padding-top: 2.5rem;
+  }
+  .galeri-tegak-1 .galeri-foto,
+  .galeri-tegak-2 .galeri-foto,
+  .galeri-tegak-3 .galeri-foto,
+  .galeri-tegak-4 .galeri-foto {
+    aspect-ratio: 4 / 5;
+  }
+}
+
+@media (min-width: 640px) {
+  .galeri {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2.5rem 1.25rem;
+  }
+
+  .galeri-foto {
+    aspect-ratio: 4 / 5;
+  }
+
+  .galeri-penuh-1 {
+    grid-column: 1 / -1;
+  }
+  .galeri-penuh-2 {
+    grid-column: 3 / -1;
+  }
+  .galeri-penuh-1 .galeri-foto,
+  .galeri-penuh-2 .galeri-foto {
+    aspect-ratio: 3 / 2;
+  }
+  .galeri-tegak-1 {
+    grid-column: span 5;
+    padding-top: 6rem;
+  }
+  .galeri-tegak-2,
+  .galeri-tegak-3 {
+    grid-column: span 7;
+  }
+  .galeri-tegak-4 {
+    grid-column: span 5;
+    padding-top: 4rem;
+  }
+}
+
+/* ---------- Amplop ---------- */
+
+.amplop {
+  position: relative;
+  display: block;
+  width: 240px;
+  height: 150px;
+  margin-top: 4px;
+  filter: none;
+}
+
+.amplop-dalam,
+.amplop-badan {
+  position: absolute;
+  inset: 0;
+}
+
+.amplop-dalam {
+  background: var(--melati-bayang);
+  border-radius: 4px;
+  box-shadow: 8px 14px 26px -8px rgb(31 4 13 / 0.55);
+}
+
+.amplop-surat {
+  position: absolute;
+  inset: 10px 16px 14px;
+  background: var(--fajar);
+}
+
+.amplop-tutup {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 92px;
+  background: linear-gradient(180deg, var(--melati-teduh), var(--melati) 45%, var(--melati-teduh) 100%);
+  clip-path: polygon(0 0, 100% 0, 53% 96%, 50% 100%, 47% 96%);
+  transform-origin: 50% 0;
+}
+
+[data-amplop="true"] .amplop-surat {
+  transform: translateY(-30px);
+}
+
+[data-amplop="true"] .amplop-tutup {
+  transform: scaleY(-0.62);
+  z-index: -1;
+}
+
+[data-amplop="true"] .amplop {
+  margin-top: 60px;
+}
+
+/* ---------- Penutup ---------- */
+
+.akhir {
+  --k: 0.85;
+  position: relative;
+  height: calc(250px * var(--k) + 150px);
+}
+
+/* Sumbu gambar (x = 200 dari 240) jatuh tepat di sumbu untaian utama. */
+.akhir-belok {
+  position: absolute;
+  top: 0;
+  right: calc(var(--sumbu-ronce) - var(--lajur-ronce) - 40px * var(--k));
+  width: calc(240px * var(--k));
+  height: calc(250px * var(--k));
+  background-size: 100% 100%;
+  opacity: 0;
+  transition: opacity var(--gerak-sedang) ease;
+}
+
+.panggung[data-ronce-sampai="true"] .akhir-belok {
+  opacity: 1;
+}
+
+.mekar-akhir {
+  position: absolute;
+  top: calc(240px * var(--k) - 150px);
+  right: calc(var(--sumbu-ronce) - var(--lajur-ronce) + 144px * var(--k) - 150px);
+  width: 300px;
+  height: 300px;
+}
+
+@media (min-width: 1024px) {
+  .akhir {
+    --k: 1.15;
+  }
+
+  /* Di laptop untaian ada di kiri, jadi belokannya dicerminkan. */
+  .akhir-belok {
+    right: auto;
+    left: calc(var(--tepi) * -1 - 40px * var(--k));
+    transform: scaleX(-1);
+  }
+
+  .mekar-akhir {
+    top: calc(240px * var(--k) - 180px);
+    right: auto;
+    left: calc(var(--tepi) * -1 + 144px * var(--k) - 180px);
+    width: 360px;
+    height: 360px;
+  }
+}
+
+/* ---------- Gerak ---------- */
+
+/*
+  Sampul menutup isi hanya kalau JavaScript jalan dan pengguna tidak meminta
+  gerak dikurangi. Selain itu sampul menjadi bagian biasa dan isi langsung
+  terbuka.
+*/
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  html:has(.panggung[data-terbuka="false"]) {
+    overflow: hidden;
+  }
+
+  .panggung[data-terbuka="false"] {
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .panggung[data-terbuka="false"] .isi {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .isi {
+    transition: opacity var(--gerak-isi) ease var(--gerak-isi-tunda);
+  }
+
+  .helai-ayun {
+    animation: ayun var(--lama) ease-in-out var(--mulai) infinite alternate;
+  }
+
+  .panggung[data-terbuka="true"] .helai {
+    animation: sibak var(--gerak-sibak) var(--irama-berat) var(--tunda) both;
+  }
+
+  .sampul-teks,
+  .nama-dan {
+    transition: opacity 300ms ease;
+  }
+
+  .nama-dan::before,
+  .nama-dan::after {
+    transition: opacity 700ms ease;
+  }
+
+  .nama-kata,
+  .nama-besar {
+    transition: transform var(--gerak-nama) var(--irama-berat) var(--gerak-nama-tunda);
+  }
+
+  .panggung[data-terbuka="true"] .tombol-buka {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 250ms ease,
+      visibility 0s 250ms;
+  }
+
+  /* Ayunan berhenti begitu tirainya tidak lagi di layar. */
+  .panggung[data-terbuka="true"] .tirai {
+    visibility: hidden;
+    transition: visibility 0s var(--gerak-selesai);
+  }
+
+  .panggung[data-terbuka="true"] .helai-ayun {
+    animation-play-state: paused;
+  }
+
+  .mekar[data-mekar="true"] .lapis {
+    animation: mekar var(--gerak-mekar) var(--irama) both;
+  }
+
+  .mekar[data-mekar="true"] .kuncup {
+    animation: kuncup-lepas calc(var(--gerak-mekar) * 0.6) ease both;
+  }
+
+  .mekar[data-mekar="true"] .mekar-luar {
+    --puntir: -38deg;
+  }
+
+  .mekar[data-mekar="true"] .mekar-tengah {
+    --puntir: 30deg;
+    animation-delay: 160ms;
+  }
+
+  .mekar[data-mekar="true"] .mekar-dalam {
+    --puntir: -24deg;
+    animation-delay: 300ms;
+  }
+
+  .amplop-tutup,
+  .amplop-surat {
+    transition: transform var(--gerak-sedang) var(--irama);
+  }
+
+  .amplop-surat {
+    transition-delay: 180ms;
+  }
+
+  .amplop-isi:not([hidden]) {
+    animation: surat-keluar var(--gerak-sedang) var(--irama) 180ms both;
+  }
+
+  @media (max-width: 1023.98px) {
+    .sampul,
+    .tirai {
+      position: fixed;
+      inset: 0 0 auto;
+    }
+
+    .sampul {
+      height: 100svh;
+      overflow: hidden auto;
+      scrollbar-width: none;
+    }
+
+    .panggung[data-terbuka="true"] .sampul {
+      visibility: hidden;
+      overflow: visible;
+      pointer-events: none;
+      transition: visibility 0s var(--gerak-selesai);
+    }
+
+    .panggung[data-terbuka="true"] :is(.sampul-teks, .nama-dan) {
+      opacity: 0;
+    }
+
+    .panggung[data-terbuka="true"] .nama-kata {
+      transform: translate3d(var(--dx, 0), var(--dy, 0), 0) scale(var(--ds, 1));
+    }
+
+    /* Nama di isi baru tampil saat nama dari sampul tiba di tempatnya. */
+    .nama-isi {
+      opacity: 0;
+    }
+
+    .panggung[data-terbuka="true"] .nama-isi {
+      opacity: 1;
+      transition: opacity 0s var(--gerak-selesai);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    /* Sebelum dibuka, nama mengisi seluruh lebar layar laptop. */
+    .panggung[data-terbuka="false"] .nama-besar {
+      transform: scale(1.75);
+    }
+
+    /* Tinggi tambahan akibat pembesaran itu, supaya tirai tetap di atasnya. */
+    .nama-besar {
+      margin-top: calc(var(--baris-nama) * 0.84em * 0.75 + 0.18em * 1.75);
+    }
+
+    /* Untaian utama menunggu di samping nama, lalu bergeser ke garis tengah. */
+    .panggung[data-terbuka="false"] .ronce-utama {
+      transform: translateX(15vw);
+    }
+
+    .ronce-utama {
+      transition: transform var(--gerak-nama) var(--irama-berat) var(--gerak-nama-tunda);
+    }
+  }
+}
+
+@keyframes ayun {
+  from {
+    transform: rotate(calc(var(--ayunan) * -1));
+  }
+  to {
+    transform: rotate(var(--ayunan));
+  }
+}
+
+/* Pangkal bergerak dulu, ujung tertinggal, lalu ikut berayun keluar. */
+@keyframes sibak {
+  0% {
+    transform: none;
+  }
+  45% {
+    transform: translate3d(calc(var(--arah) * 22vw), 0, 0)
+      rotate(calc(var(--arah) * 9deg));
+  }
+  100% {
+    transform: translate3d(calc(var(--arah) * 78vw), 0, 0)
+      rotate(calc(var(--arah) * -10deg));
+  }
+}
+
+@keyframes surat-keluar {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tekan:active {
+    transform: none;
+  }
+
+  .tekan,
+  .ronce-ujung,
+  .akhir-belok {
+    transition: none;
+  }
+}
+
+/* Isi langsung terbuka, jadi tirai laptop tidak boleh menutupinya. */
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce),
+  (min-width: 1024px) and (scripting: none) {
+  .tirai {
+    display: none;
+  }
+}
+
+/* Tanpa JavaScript: untaian utuh, bunga mekar, amplop terbuka. */
+@media (scripting: none) {
+  .ronce-utama {
+    --panjang: 100%;
+  }
+
+  .ronce-ujung,
+  .tombol-buka,
+  .mekar .kuncup {
+    display: none;
+  }
+
+  .mekar[data-mekar="false"] .lapis,
+  .akhir-belok {
+    opacity: 1;
+  }
+
+  .amplop-isi[hidden] {
+    display: block;
+  }
+}
+
+/* ---------- Dialog galeri ---------- */
+
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog::backdrop {
+  background: var(--marun-tua);
+}
